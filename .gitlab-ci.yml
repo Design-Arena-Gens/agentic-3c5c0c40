@@ -1,0 +1,117 @@
+stages:
+  - build-frontend
+  - build-backend
+  - test
+  - deploy-staging
+  - deploy-production
+
+variables:
+  DOCKER_DRIVER: overlay2
+  FRONTEND_IMAGE: "$CI_REGISTRY_IMAGE/frontend"
+  BACKEND_IMAGE: "$CI_REGISTRY_IMAGE/backend"
+
+.build_template: &docker_build
+  image: docker:24.0.7
+  services:
+    - docker:24.0.7-dind
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" "$CI_REGISTRY"
+
+build_frontend_image:
+  stage: build-frontend
+  <<: *docker_build
+  script:
+    - docker build -t "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA" frontend
+    - docker push "$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - echo "FRONTEND_IMAGE_TAG=$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA" >> frontend.env
+  artifacts:
+    reports:
+      dotenv: frontend.env
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+build_backend_image:
+  stage: build-backend
+  <<: *docker_build
+  needs:
+    - job: build_frontend_image
+  script:
+    - docker build -t "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA" backend
+    - docker push "$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - echo "BACKEND_IMAGE_TAG=$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA" >> backend.env
+  artifacts:
+    reports:
+      dotenv: backend.env
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+frontend_quality_checks:
+  stage: test
+  image: node:18-alpine
+  needs:
+    - job: build_backend_image
+      artifacts: true
+  before_script:
+    - apk add --no-cache git
+    - cd frontend
+    - npm install
+  script:
+    - npm test
+
+backend_tests:
+  stage: test
+  image: node:18-alpine
+  needs:
+    - job: build_backend_image
+      artifacts: true
+  before_script:
+    - apk add --no-cache python3 make g++
+    - cd backend
+    - npm install
+  script:
+    - npm test
+
+.deploy_template: &deploy_job
+  image: alpine:3.19
+  needs:
+    - job: build_frontend_image
+      artifacts: true
+    - job: build_backend_image
+      artifacts: true
+    - job: frontend_quality_checks
+    - job: backend_tests
+  before_script:
+    - apk add --no-cache bash openssh-client
+
+deploy_staging:
+  stage: deploy-staging
+  variables:
+    TARGET_ENV: staging
+  <<: *deploy_job
+  script:
+    - FRONTEND_IMAGE="$FRONTEND_IMAGE_TAG" BACKEND_IMAGE="$BACKEND_IMAGE_TAG" STACK_NAME=${STACK_NAME:-itsm} ./scripts/deploy.sh staging
+  environment:
+    name: staging
+    url: $STAGING_URL
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+deploy_production:
+  stage: deploy-production
+  variables:
+    TARGET_ENV: production
+  <<: *deploy_job
+  script:
+    - FRONTEND_IMAGE="$FRONTEND_IMAGE_TAG" BACKEND_IMAGE="$BACKEND_IMAGE_TAG" STACK_NAME=${STACK_NAME:-itsm} ./scripts/deploy.sh production
+  environment:
+    name: production
+    url: $PRODUCTION_URL
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: false

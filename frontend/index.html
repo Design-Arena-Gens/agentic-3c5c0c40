@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VelocitySphere IT Service Management</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">VS</span>
+        <span class="brand-name">VelocitySphere</span>
+      </div>
+      <nav class="nav">
+        <button class="nav-item" data-target="dashboard">Dashboard</button>
+        <button class="nav-item" data-target="services">Service Management</button>
+        <button class="nav-item" data-target="clients">Client Management</button>
+        <button class="nav-item" data-target="bookings">Booking & Scheduling</button>
+        <button class="nav-item" data-target="reports">Reporting & Analytics</button>
+        <button class="nav-item" data-target="auth">User Access</button>
+      </nav>
+      <div class="sidebar-footer">
+        <p class="sidebar-tagline">Enterprise-grade ITSM for modern teams</p>
+      </div>
+    </aside>
+    <main class="content">
+      <header class="top-bar">
+        <div>
+          <h1>IT Services Command Center</h1>
+          <p class="subtitle">Monitor performance, manage client relationships, and orchestrate service delivery.</p>
+        </div>
+        <div class="user-info" id="user-info">
+          <span class="user-role">Guest</span>
+          <span class="user-email">Sign in to personalize</span>
+        </div>
+      </header>
+
+      <section class="panel" id="dashboard" data-section>
+        <div class="panel-header">
+          <h2>Operational Snapshot</h2>
+          <button class="refresh" data-refresh="dashboard">Refresh</button>
+        </div>
+        <div class="grid stats">
+          <div class="card">
+            <p class="label">Active Services</p>
+            <p class="value" id="stat-services">0</p>
+            <p class="trend positive" id="stat-services-trend">+0% vs last week</p>
+          </div>
+          <div class="card">
+            <p class="label">Client Accounts</p>
+            <p class="value" id="stat-clients">0</p>
+            <p class="trend" id="stat-clients-trend">Stable</p>
+          </div>
+          <div class="card">
+            <p class="label">Scheduled Jobs</p>
+            <p class="value" id="stat-bookings">0</p>
+            <p class="trend" id="stat-bookings-trend">Pending sync</p>
+          </div>
+          <div class="card">
+            <p class="label">SLA Compliance</p>
+            <p class="value" id="stat-sla">--</p>
+            <p class="trend positive" id="stat-sla-trend">Target ≥ 95%</p>
+          </div>
+        </div>
+        <div class="grid overview">
+          <div class="chart-card">
+            <h3>Service Health Index</h3>
+            <canvas id="service-health-chart" width="400" height="180"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Ticket Volume Forecast</h3>
+            <canvas id="ticket-forecast-chart" width="400" height="180"></canvas>
+          </div>
+        </div>
+        <div class="timeline" id="timeline">
+          <h3>Upcoming Interventions</h3>
+          <ul class="timeline-list" id="timeline-list"></ul>
+        </div>
+      </section>
+
+      <section class="panel hidden" id="services" data-section>
+        <div class="panel-header">
+          <h2>Service Portfolio</h2>
+          <button class="primary" id="open-service-modal">New Service</button>
+        </div>
+        <table class="data-table" id="services-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Tier</th>
+              <th>SLA (hrs)</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="panel hidden" id="clients" data-section>
+        <div class="panel-header">
+          <h2>Client Directory</h2>
+          <button class="primary" id="open-client-modal">Add Client</button>
+        </div>
+        <table class="data-table" id="clients-table">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Industry</th>
+              <th>Point of Contact</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="panel hidden" id="bookings" data-section>
+        <div class="panel-header">
+          <h2>Booking & Deployment Calendar</h2>
+          <button class="primary" id="open-booking-modal">Schedule Activity</button>
+        </div>
+        <table class="data-table" id="bookings-table">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Client</th>
+              <th>Assigned Team</th>
+              <th>Window</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="panel hidden" id="reports" data-section>
+        <div class="panel-header">
+          <h2>Insights & Analytics</h2>
+          <button class="refresh" data-refresh="reports">Refresh</button>
+        </div>
+        <div class="reports-grid" id="reports-grid"></div>
+      </section>
+
+      <section class="panel hidden" id="auth" data-section>
+        <div class="panel-header">
+          <h2>User Access Management</h2>
+        </div>
+        <div class="auth-grid">
+          <form id="register-form" class="auth-form">
+            <h3>Create Team Account</h3>
+            <label>
+              <span>Name</span>
+              <input type="text" name="name" required />
+            </label>
+            <label>
+              <span>Email</span>
+              <input type="email" name="email" required />
+            </label>
+            <label>
+              <span>Password</span>
+              <input type="password" name="password" minlength="6" required />
+            </label>
+            <button type="submit" class="primary">Register</button>
+            <p class="form-feedback" data-feedback="register"></p>
+          </form>
+
+          <form id="login-form" class="auth-form">
+            <h3>Existing User Login</h3>
+            <label>
+              <span>Email</span>
+              <input type="email" name="email" required />
+            </label>
+            <label>
+              <span>Password</span>
+              <input type="password" name="password" minlength="6" required />
+            </label>
+            <button type="submit" class="secondary">Sign In</button>
+            <p class="form-feedback" data-feedback="login"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal hidden" id="service-modal" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <header class="modal-header">
+        <h3 id="service-modal-title">New Service</h3>
+        <button class="close" data-close>&times;</button>
+      </header>
+      <form id="service-form">
+        <label>
+          <span>Name</span>
+          <input type="text" name="name" required />
+        </label>
+        <label>
+          <span>Category</span>
+          <input type="text" name="category" required />
+        </label>
+        <label>
+          <span>Tier</span>
+          <select name="tier" required>
+            <option value="Standard">Standard</option>
+            <option value="Premium">Premium</option>
+            <option value="Enterprise">Enterprise</option>
+          </select>
+        </label>
+        <label>
+          <span>SLA Commitment (hrs)</span>
+          <input type="number" name="slaHours" min="1" required />
+        </label>
+        <label>
+          <span>Status</span>
+          <select name="status" required>
+            <option value="Active">Active</option>
+            <option value="Planned">Planned</option>
+            <option value="Retiring">Retiring</option>
+          </select>
+        </label>
+        <label>
+          <span>Description</span>
+          <textarea name="description" rows="3"></textarea>
+        </label>
+        <input type="hidden" name="id" />
+        <footer class="modal-footer">
+          <button type="button" class="ghost" data-close>Cancel</button>
+          <button type="submit" class="primary">Save Service</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="client-modal" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <header class="modal-header">
+        <h3 id="client-modal-title">Add Client</h3>
+        <button class="close" data-close>&times;</button>
+      </header>
+      <form id="client-form">
+        <label>
+          <span>Organization</span>
+          <input type="text" name="company" required />
+        </label>
+        <label>
+          <span>Industry</span>
+          <input type="text" name="industry" required />
+        </label>
+        <label>
+          <span>Primary Contact</span>
+          <input type="text" name="contactName" required />
+        </label>
+        <label>
+          <span>Email</span>
+          <input type="email" name="contactEmail" required />
+        </label>
+        <label>
+          <span>Status</span>
+          <select name="status" required>
+            <option value="Onboarding">Onboarding</option>
+            <option value="Active">Active</option>
+            <option value="Dormant">Dormant</option>
+          </select>
+        </label>
+        <label>
+          <span>Notes</span>
+          <textarea name="notes" rows="3"></textarea>
+        </label>
+        <input type="hidden" name="id" />
+        <footer class="modal-footer">
+          <button type="button" class="ghost" data-close>Cancel</button>
+          <button type="submit" class="primary">Save Client</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="booking-modal" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <header class="modal-header">
+        <h3 id="booking-modal-title">Schedule Activity</h3>
+        <button class="close" data-close>&times;</button>
+      </header>
+      <form id="booking-form">
+        <label>
+          <span>Service</span>
+          <select name="serviceId" required></select>
+        </label>
+        <label>
+          <span>Client</span>
+          <select name="clientId" required></select>
+        </label>
+        <label>
+          <span>Assigned Team</span>
+          <input type="text" name="team" required />
+        </label>
+        <label>
+          <span>Start</span>
+          <input type="datetime-local" name="start" required />
+        </label>
+        <label>
+          <span>End</span>
+          <input type="datetime-local" name="end" required />
+        </label>
+        <label>
+          <span>Status</span>
+          <select name="status" required>
+            <option value="Scheduled">Scheduled</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+            <option value="Rescheduled">Rescheduled</option>
+          </select>
+        </label>
+        <label>
+          <span>Details</span>
+          <textarea name="details" rows="3"></textarea>
+        </label>
+        <input type="hidden" name="id" />
+        <footer class="modal-footer">
+          <button type="button" class="ghost" data-close>Cancel</button>
+          <button type="submit" class="primary">Save Booking</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
